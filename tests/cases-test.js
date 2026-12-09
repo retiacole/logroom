@@ -3,6 +3,7 @@ const assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=requ
 require('../src/cases.js');
 if(fs.existsSync(__dirname+'/../src/cases-extra.js'))require('../src/cases-extra.js');
 require('../src/shell.js');
+require('../src/practice.js');
 const golden=[
   {
     "id": "ssh",
@@ -329,6 +330,26 @@ test('exact 10 cases',()=>assert.equal(cases.length,10));
 test('unique 10 case IDs',()=>assert.equal(new Set(cases.map(c=>c.id)).size,10));
 test('104 total tasks',()=>assert.equal(cases.reduce((n,c)=>n+c.tasks.length,0),104));
 test('exact 5 additional cases',()=>assert.equal(extras.length,5));
+test('equivalent UTC, second and row-count answers are accepted in both sets of cases', () => {
+  const {normalizeAnswer} = globalThis.LogroomPractice;
+  const samples = [
+    ['ssh', 'login-time', '2026-08-12 09:18:42', '2026-08-11 09:18:42'],
+    ['egress', 'first-domain-time', '2026-08-12 11:15:02', '2026-08-12T11:15:02+09:00'],
+    ['webauth', 'login-time', '2026-08-12 15:07:02', '2026-08-13 15:07:02'],
+    ['webauth', 'revoke-time', '2026-08-12 15:09:20', '2026-08-12 15:09:21'],
+    ['web', 'login-export-gap', '167 seconds', '167 bytes'],
+    ['egress', 'mail-delay', '1.2 seconds', '12 seconds'],
+    ['tamper', 'gap', '122 seconds', '122 minutes'],
+    ['web', 'rows', '320行', '320バイト'],
+    ['webauth', 'rows', '18行', '18バイト'],
+  ];
+  for (const [caseId, taskId, correct, incorrect] of samples) {
+    const task = cases.find(c => c.id === caseId).tasks.find(t => t.id === taskId);
+    const accepted = task.accepted.map(normalizeAnswer);
+    assert.ok(accepted.includes(normalizeAnswer(correct)), caseId + ':' + taskId + ' should accept ' + correct);
+    assert.ok(!accepted.includes(normalizeAnswer(incorrect)), caseId + ':' + taskId + ' should reject ' + incorrect);
+  }
+});
 for(const old of golden){
  const c=cases.find(c=>c.id===old.id);
  test(c.id+' reviewed task order IDs and answers',()=>assert.deepEqual(c.tasks.map(t=>({id:t.id,answer:t.answer})),old.tasks));

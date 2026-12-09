@@ -326,8 +326,21 @@
   const q=(c,id,label,prompt,answer,explanation,refs,first,second,alts=[])=>{
     const lesson=teaching[c.id][c.tasks.length];
     const forms=typeof answer==='number'?[answer.toLocaleString('en-US')]:[];
-    if(typeof answer==='number'){const unit=/バイト|\bbytes\b/.test(prompt)?'バイト':prompt.includes('秒')?'秒':prompt.includes('種類')?'種類':prompt.includes('件')?'件':'';if(unit)forms.push(String(answer)+unit);}
-    if(/^\d\d:\d\d:\d\d$/.test(String(answer)))forms.push(answer+' UTC');
+    if (typeof answer === 'number') {
+      const unit = /バイト|\bbytes\b/.test(prompt) ? 'バイト'
+        : prompt.includes('秒') ? '秒' : prompt.includes('種類') ? '種類'
+        : prompt.includes('行数') ? '行' : prompt.includes('件') ? '件' : '';
+      if (unit) forms.push(String(answer) + unit);
+      if (unit === '秒') forms.push(answer + (answer === 1 ? ' second' : ' seconds'));
+      if (unit === '行') forms.push(answer + (answer === 1 ? ' row' : ' rows'));
+    }
+    if (/^\d\d:\d\d:\d\d$/.test(String(answer))) {
+      forms.push(answer + ' UTC');
+      for (const alt of alts) {
+        const utc = /^(\d{4}-\d\d-\d\d)T(\d\d:\d\d:\d\d)Z$/.exec(alt);
+        if (utc) forms.push(utc[1] + ' ' + utc[2]);
+      }
+    }
     c.tasks.push({id,label,prompt,placeholder:'値を入力',answer:String(answer),accepted:[...new Set([String(answer),...forms,...alts])],explanation:explanation+' '+lesson[2],evidence:refs.map(([p,n])=>c._e(p,n)),hints:[{text:lesson[0],command:first},{text:lesson[1],command:second}]});
   };
   const walk=(c,title,command,explanation)=>c.walkthrough.push({title,command,explanation});
